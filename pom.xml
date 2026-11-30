@@ -7,11 +7,25 @@
     <groupId>net.zoungrana</groupId>
     <artifactId>examen-blanc-cqrs</artifactId>
     <version>1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <modules>
+        <module>customer-service</module>
+        <module>inventory-service</module>
+        <module>order-service</module>
+        <module>config-service</module>
+        <module>discovery-service</module>
+        <module>gateway-service</module>
+        <module>analytics-service</module>
+    </modules>
 
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <spring.boot.version>4.1.2</spring.boot.version>
+        <axon.version>4.13.2</axon.version>
+        <springdoc.version>3.2.0</springdoc.version>
     </properties>
 
 </project>

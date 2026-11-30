@@ -49,12 +49,12 @@ L'application implémente une architecture distribuée orientée événements re
 
 - [x] **Étape 1** : Architecture technique du projet
 - [x] **Étape 2** : Diagramme de classe global du projet
-- [ ] **Étape 3** : Déploiement d'Axon Server et Kafka Broker (Docker)
-- [ ] **Étape 4** : Microservice `Customer-Service`
-- [ ] **Étape 5** : Microservice `Inventory-Service`
-- [ ] **Étape 6** : Microservice `Order-Service`
-- [ ] **Étape 7** : Services techniques (`Config-Service`, `Discovery-Service`, `Gateway-Service`)
-- [ ] **Étape 8** : Microservice `Analytics-Service` (Kafka Streams — fenêtre 5s)
+- [x] **Étape 3** : Déploiement d'Axon Server et Kafka Broker (Docker)
+- [x] **Étape 4** : Microservice `Customer-Service`
+- [x] **Étape 5** : Microservice `Inventory-Service`
+- [x] **Étape 6** : Microservice `Order-Service`
+- [x] **Étape 7** : Services techniques (`Config-Service`, `Discovery-Service`, `Gateway-Service`)
+- [x] **Étape 8** : Microservice `Analytics-Service` (Kafka Streams — fenêtre 5s)
 - [ ] **Étape 9** : Application Frontend (**Angular**)
 - [ ] **Étape 10** : Sécurisation (**Spring Security & JWT**)
 - [ ] **Étape 11** : Script `docker-compose.yml` complet
