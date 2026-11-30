@@ -155,7 +155,7 @@ services:
       - cqrs-net
     restart: unless-stopped
     depends_on:
-      - mysql-inventory
+      - mynqltory
       - axonserver
       - discovery-service
 
@@ -165,7 +165,7 @@ services:
     ports:
       - "8083:8083"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-orders:3306/orders_db?createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-orders:5432/orders_db
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=root
       - AXON_AXONSERVER_SERVERS=axonserver:8124
@@ -175,7 +175,7 @@ services:
       - cqrs-net
     restart: unless-stopped
     depends_on:
-      - mysql-orders
+      - postgres-orders
       - axonserver
       - kafka
       - discovery-service
@@ -200,10 +200,6 @@ volumes:
   axonserver-events:
   axonserver-config:
   kafka-data:
-  mysql-customers-data:
-  mysql-inventory-data:
-  mysql-orders-data:
-
-networks:
-  cqrs-net:
-    driver: bridge
+  postgres-customers-data:
+  postgres-inventory-data:
+  postgres-orders-data
