@@ -2,10 +2,8 @@ package net.zoungrana.analyticsservice.controllers;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import lombok.RequiredArgsConstructor;
 import net.zoungrana.analyticsservice.entities.OrderAnalytics;
 import org.springframework.http.ResponseEntity;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -14,11 +12,9 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/analytics")
-@RequiredArgsConstructor
 @Tag(name = "Analytics", description = "API pour les analytics de commandes")
 public class AnalyticsController {
 
-    private final KafkaTemplate<String, Object> kafkaTemplate;
     private final List<OrderAnalytics> analyticsList = new ArrayList<>();
 
     @GetMapping("/orders")

@@ -57,7 +57,7 @@ public class CustomerCommandController {
 
     @DeleteMapping("/delete/{id}")
     @Operation(summary = "Supprimer un client", description = "Supprime un client par son ID")
-    public CompletableFuture<ResponseEntity<String>> deleteCustomer(@PathVariable String id) {
+    public CompletableFuture<ResponseEntity<String>> deleteCustomer(@PathVariable("id") String id) {
         DeleteCustomerCommand command = new DeleteCustomerCommand(id);
         return commandGateway.send(command)
                 .thenApply(result -> ResponseEntity.ok("Client supprimé avec succès"))

@@ -3,7 +3,6 @@ package net.zoungrana.analyticsservice.streams;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.zoungrana.analyticsservice.entities.OrderAnalytics;
-import net.zoungrana.orderservice.events.OrderCreatedEvent;
 import org.apache.kafka.common.serialization.Serdes;
 import org.apache.kafka.streams.KeyValue;
 import org.apache.kafka.streams.StreamsBuilder;
@@ -21,11 +20,12 @@ import java.time.Instant;
 public class OrderAnalyticsStream {
 
     @Bean
-    public KStream<String, OrderAnalytics> orderAnalyticsStream(StreamsBuilder builder) {
-        JsonSerde<OrderCreatedEvent> orderEventSerde = new JsonSerde<>(OrderCreatedEvent.class);
+    public KStream<String, OrderAnalytics> orderAnalyticsTopology(StreamsBuilder builder) {
+        JsonSerde<OrderCreatedEventMessage> orderEventSerde = new JsonSerde<>(OrderCreatedEventMessage.class);
+        orderEventSerde.ignoreTypeHeaders();
         JsonSerde<OrderAnalytics> analyticsSerde = new JsonSerde<>(OrderAnalytics.class);
 
-        KStream<String, OrderCreatedEvent> orderStream = builder.stream("order-events",
+        KStream<String, OrderCreatedEventMessage> orderStream = builder.stream("order-events",
                 Consumed.with(Serdes.String(), orderEventSerde));
 
         KTable<Windowed<String>, OrderAnalytics> analyticsTable = orderStream
@@ -42,20 +42,23 @@ public class OrderAnalyticsStream {
                         Materialized.with(Serdes.String(), analyticsSerde)
                 );
 
-        analyticsTable.toStream()
+        KStream<Windowed<String>, OrderAnalytics> windowedAnalytics = analyticsTable.toStream()
                 .peek((windowedKey, analytics) -> {
                     log.info("Analytics window: {} - {}, Orders: {}, Total: {}",
                             windowedKey.window().startTime(),
                             windowedKey.window().endTime(),
                             analytics.getNbCommandes(),
                             analytics.getTotalCommandes());
-                })
-                .to("order-analytics", Produced.with(Serdes.String(), analyticsSerde));
+                });
 
-        return analyticsTable.toStream();
+        KStream<String, OrderAnalytics> analytics = windowedAnalytics
+                .selectKey((windowedKey, value) -> windowedKey.key());
+        analytics.to("order-analytics", Produced.with(Serdes.String(), analyticsSerde));
+
+        return analytics;
     }
 
-    private double calculateOrderTotal(OrderCreatedEvent event) {
+    private double calculateOrderTotal(OrderCreatedEventMessage event) {
         if (event.getOrderLines() == null) return 0.0;
         return event.getOrderLines().stream()
                 .mapToDouble(line -> line.getQuantite() * line.getPrixUnitaire() * (1 - line.getRemise() / 100))

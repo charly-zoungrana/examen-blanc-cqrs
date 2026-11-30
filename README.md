@@ -58,3 +58,44 @@ L'application implémente une architecture distribuée orientée événements re
 - [ ] **Étape 9** : Application Frontend (**Angular**)
 - [ ] **Étape 10** : Sécurisation (**Spring Security & JWT**)
 - [x] **Étape 11** : Script `docker-compose.yml` complet
+
+---
+
+## 4. Compilation et déploiement avec Jenkins
+
+Les images des microservices copient les JAR générés dans `target/`. Jenkins exécute le build Maven du reactor, construit les images, puis démarre les services. Le job `build-and-deploy` est créé automatiquement au premier lancement de Jenkins.
+
+Depuis ce dossier (`examen-blanc-cqrs`), démarrer Jenkins :
+
+```powershell
+docker compose --profile ci up -d --build jenkins
+```
+
+Lire le mot de passe initial et ouvrir Jenkins :
+
+```powershell
+docker exec examen-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+```
+
+Ouvrir <http://localhost:8089>, déverrouiller Jenkins avec ce mot de passe et terminer l’assistant. Le job `build-and-deploy` apparaît ensuite dans Jenkins. Cliquer sur **Build Now** : il compile les sept modules Maven, fabrique les images des six microservices et démarre toute la stack après que ses dépendances sont prêtes.
+
+Après ce premier build, la stack peut aussi être relancée directement depuis ce dossier avec :
+
+```powershell
+docker compose up -d
+```
+
+Pour suivre les services : `docker compose ps`; pour consulter leurs logs : `docker compose logs -f`.
+
+### Ordre de démarrage
+
+Compose attend les vérifications de santé avant de démarrer les dépendants :
+
+- PostgreSQL clients, inventaire et commandes, Axon Server, et Eureka démarrent avant leurs microservices respectifs.
+- Kafka démarre avant `order-service` et `analytics-service`.
+- Eureka démarre avant `config-service` et `gateway-service`; la Gateway attend aussi Config Server.
+- La compilation Maven est une étape Jenkins préalable à la construction des images. `docker compose up -d` démarre les images déjà construites.
+
+Le conteneur Jenkins accède au socket Docker de l’hôte pour construire les images et piloter Compose. Cela lui donne les mêmes privilèges que l’utilisateur administrateur Docker de la machine.
+
+Le service Axon utilise des volumes nommés distincts pour ses données, événements, configuration et journal de réplication. Les anciens volumes Axon restent sur la machine après le changement de store; ils ne sont pas supprimés par cette configuration.

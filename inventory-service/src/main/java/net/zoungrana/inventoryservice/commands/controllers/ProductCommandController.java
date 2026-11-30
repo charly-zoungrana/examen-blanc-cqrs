@@ -59,7 +59,7 @@ public class ProductCommandController {
 
     @DeleteMapping("/delete/{id}")
     @Operation(summary = "Supprimer un produit", description = "Supprime un produit par son ID")
-    public CompletableFuture<ResponseEntity<String>> deleteProduct(@PathVariable String id) {
+    public CompletableFuture<ResponseEntity<String>> deleteProduct(@PathVariable("id") String id) {
         DeleteProductCommand command = new DeleteProductCommand(id);
         return commandGateway.send(command)
                 .thenApply(result -> ResponseEntity.ok("Produit supprimé avec succès"))

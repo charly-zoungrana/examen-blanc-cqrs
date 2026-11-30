@@ -53,7 +53,7 @@ public class CategoryCommandController {
 
     @DeleteMapping("/delete/{id}")
     @Operation(summary = "Supprimer une catégorie", description = "Supprime une catégorie par son ID")
-    public CompletableFuture<ResponseEntity<String>> deleteCategory(@PathVariable String id) {
+    public CompletableFuture<ResponseEntity<String>> deleteCategory(@PathVariable("id") String id) {
         DeleteCategoryCommand command = new DeleteCategoryCommand(id);
         return commandGateway.send(command)
                 .thenApply(result -> ResponseEntity.ok("Catégorie supprimée avec succès"))

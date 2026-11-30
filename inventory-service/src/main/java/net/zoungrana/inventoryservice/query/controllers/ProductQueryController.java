@@ -26,7 +26,7 @@ public class ProductQueryController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Récupérer un produit par ID", description = "Retourne un produit par son ID")
-    public ResponseEntity<Product> getProductById(@PathVariable String id) {
+    public ResponseEntity<Product> getProductById(@PathVariable("id") String id) {
         return productRepository.findByProductId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
@@ -34,7 +34,7 @@ public class ProductQueryController {
 
     @GetMapping("/category/{categoryId}")
     @Operation(summary = "Récupérer les produits par catégorie", description = "Retourne les produits d'une catégorie")
-    public ResponseEntity<List<Product>> getProductsByCategory(@PathVariable String categoryId) {
+    public ResponseEntity<List<Product>> getProductsByCategory(@PathVariable("categoryId") String categoryId) {
         return ResponseEntity.ok(productRepository.findByCategoryId(categoryId));
     }
 }

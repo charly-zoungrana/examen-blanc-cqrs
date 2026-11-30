@@ -26,7 +26,7 @@ public class CustomerQueryController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Récupérer un client par ID", description = "Retourne un client par son ID")
-    public ResponseEntity<Customer> getCustomerById(@PathVariable String id) {
+    public ResponseEntity<Customer> getCustomerById(@PathVariable("id") String id) {
         return customerRepository.findByCustomerId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

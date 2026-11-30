@@ -10,12 +10,18 @@ services:
     environment:
       - AXONIQ_AXONSERVER_STANDALONE=TRUE
     volumes:
-      - axonserver-data:/axonserver/data
-      - axonserver-events:/axonserver/events
-      - axonserver-config:/axonserver/config
+      - axonserver-data-clean:/axonserver/data
+      - axonserver-events-clean:/axonserver/events
+      - axonserver-config-clean:/axonserver/config
+      - axonserver-log-clean:/axonserver/log
     networks:
       - cqrs-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8024/actuator/health >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
 
   kafka:
     image: apache/kafka:3.9.0
@@ -41,73 +47,115 @@ services:
     networks:
       - cqrs-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
 
   # Databases
-  mysql-customers:
-    image: mysql:8.0
-    container_name: mysql-customers
+  postgres-customers:
+    image: postgres:16
+    container_name: postgres-customers
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: customers_db
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: customers_db
     ports:
-      - "3306:3306"
+      - "5432:5432"
     volumes:
-      - mysql-customers-data:/var/lib/mysql
+      - postgres-customers-data:/var/lib/postgresql/data
     networks:
       - cqrs-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d customers_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
-  mysql-inventory:
-    image: mysql:8.0
-    container_name: mysql-inventory
+  postgres-inventory:
+    image: postgres:16
+    container_name: postgres-inventory
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: inventory_db
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: inventory_db
     ports:
-      - "3307:3306"
+      - "5433:5432"
     volumes:
-      - mysql-inventory-data:/var/lib/mysql
+      - postgres-inventory-data:/var/lib/postgresql/data
     networks:
       - cqrs-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d inventory_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
-  mysql-orders:
-    image: mysql:8.0
-    container_name: mysql-orders
+  postgres-orders:
+    image: postgres:16
+    container_name: postgres-orders
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: orders_db
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: orders_db
     ports:
-      - "3308:3306"
+      - "5434:5432"
     volumes:
-      - mysql-orders-data:/var/lib/mysql
+      - postgres-orders-data:/var/lib/postgresql/data
     networks:
       - cqrs-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d orders_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   # Services Techniques
   config-service:
-    build: ./config-service
+    build:
+      context: ./config-service
+      dockerfile: Dockerfile
     container_name: config-service
     ports:
       - "8888:8888"
+    environment:
+      - SPRING_PROFILES_ACTIVE=native
     networks:
       - cqrs-net
     restart: unless-stopped
     depends_on:
-      - discovery-service
+      discovery-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8888'"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
 
   discovery-service:
-    build: ./discovery-service
+    build:
+      context: ./discovery-service
+      dockerfile: Dockerfile
     container_name: discovery-service
     ports:
       - "8761:8761"
     networks:
       - cqrs-net
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8761'"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
 
   gateway-service:
-    build: ./gateway-service
+    build:
+      context: ./gateway-service
+      dockerfile: Dockerfile
     container_name: gateway-service
     ports:
       - "8080:8080"
@@ -117,17 +165,21 @@ services:
       - cqrs-net
     restart: unless-stopped
     depends_on:
-      - discovery-service
-      - config-service
+      discovery-service:
+        condition: service_healthy
+      config-service:
+        condition: service_healthy
 
   # Microservices Fonctionnels
   customer-service:
-    build: ./customer-service
+    build:
+      context: ./customer-service
+      dockerfile: Dockerfile
     container_name: customer-service
     ports:
       - "8081:8081"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-customers:3306/customers_db?createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-customers:5432/customers_db
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=root
       - AXON_AXONSERVER_SERVERS=axonserver:8124
@@ -136,17 +188,22 @@ services:
       - cqrs-net
     restart: unless-stopped
     depends_on:
-      - mysql-customers
-      - axonserver
-      - discovery-service
+      postgres-customers:
+        condition: service_healthy
+      axonserver:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
 
   inventory-service:
-    build: ./inventory-service
+    build:
+      context: ./inventory-service
+      dockerfile: Dockerfile
     container_name: inventory-service
     ports:
       - "8082:8082"
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-inventory:3306/inventory_db?createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-inventory:5432/inventory_db
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=root
       - AXON_AXONSERVER_SERVERS=axonserver:8124
@@ -155,12 +212,17 @@ services:
       - cqrs-net
     restart: unless-stopped
     depends_on:
-      - mynqltory
-      - axonserver
-      - discovery-service
+      postgres-inventory:
+        condition: service_healthy
+      axonserver:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
 
   order-service:
-    build: ./order-service
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
     container_name: order-service
     ports:
       - "8083:8083"
@@ -175,13 +237,19 @@ services:
       - cqrs-net
     restart: unless-stopped
     depends_on:
-      - postgres-orders
-      - axonserver
-      - kafka
-      - discovery-service
+      postgres-orders:
+        condition: service_healthy
+      axonserver:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
 
   analytics-service:
-    build: ./analytics-service
+    build:
+      context: ./analytics-service
+      dockerfile: Dockerfile
     container_name: analytics-service
     ports:
       - "8084:8084"
@@ -192,14 +260,36 @@ services:
       - cqrs-net
     restart: unless-stopped
     depends_on:
-      - kafka
-      - discovery-service
+      kafka:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+
+  jenkins:
+    profiles: ["ci"]
+    build:
+      context: ./jenkins
+    container_name: examen-jenkins
+    user: root
+    ports:
+      - "8089:8080"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - .:/workspace
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
 
 volumes:
-  axonserver-data:
-  axonserver-events:
-  axonserver-config:
+  axonserver-data-clean:
+  axonserver-events-clean:
+  axonserver-config-clean:
+  axonserver-log-clean:
   kafka-data:
   postgres-customers-data:
   postgres-inventory-data:
-  postgres-orders-data
+  postgres-orders-data:
+  jenkins-home:
+
+networks:
+  cqrs-net:
+    driver: bridge

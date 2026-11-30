@@ -14,7 +14,7 @@
 
     <properties>
         <java.version>21</java.version>
-        <spring.cloud.version>2024.0.0</spring.cloud.version>
+
     </properties>
 
     <dependencies>
@@ -23,8 +23,8 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.springframework.kafka</groupId>
-            <artifactId>spring-kafka</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
         </dependency>
         <dependency>
             <groupId>org.apache.kafka</groupId>
@@ -42,7 +42,7 @@
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>${springdoc.version}</version>
+
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

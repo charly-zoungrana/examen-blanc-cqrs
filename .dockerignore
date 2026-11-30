@@ -1,0 +1,11 @@
+.git
+.idea
+**/src
+**/target/*
+!customer-service/target/*.jar
+!inventory-service/target/*.jar
+!order-service/target/*.jar
+!analytics-service/target/*.jar
+!config-service/target/*.jar
+!discovery-service/target/*.jar
+!gateway-service/target/*.jar

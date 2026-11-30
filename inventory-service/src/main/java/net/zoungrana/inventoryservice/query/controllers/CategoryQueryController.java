@@ -26,7 +26,7 @@ public class CategoryQueryController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Récupérer une catégorie par ID", description = "Retourne une catégorie par son ID")
-    public ResponseEntity<Category> getCategoryById(@PathVariable String id) {
+    public ResponseEntity<Category> getCategoryById(@PathVariable("id") String id) {
         return categoryRepository.findByCategoryId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
