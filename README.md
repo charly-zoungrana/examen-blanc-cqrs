@@ -57,4 +57,4 @@ L'application implémente une architecture distribuée orientée événements re
 - [x] **Étape 8** : Microservice `Analytics-Service` (Kafka Streams — fenêtre 5s)
 - [ ] **Étape 9** : Application Frontend (**Angular**)
 - [ ] **Étape 10** : Sécurisation (**Spring Security & JWT**)
-- [ ] **Étape 11** : Script `docker-compose.yml` complet
+- [x] **Étape 11** : Script `docker-compose.yml` complet
