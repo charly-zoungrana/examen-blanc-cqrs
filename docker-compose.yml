@@ -1,4 +1,5 @@
 services:
+  # Infrastructure
   axonserver:
     image: axoniq/axonserver:latest
     container_name: axonserver
@@ -41,11 +42,167 @@ services:
       - cqrs-net
     restart: unless-stopped
 
+  # Databases
+  mysql-customers:
+    image: mysql:8.0
+    container_name: mysql-customers
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: customers_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-customers-data:/var/lib/mysql
+    networks:
+      - cqrs-net
+    restart: unless-stopped
+
+  mysql-inventory:
+    image: mysql:8.0
+    container_name: mysql-inventory
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: inventory_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-inventory-data:/var/lib/mysql
+    networks:
+      - cqrs-net
+    restart: unless-stopped
+
+  mysql-orders:
+    image: mysql:8.0
+    container_name: mysql-orders
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: orders_db
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql-orders-data:/var/lib/mysql
+    networks:
+      - cqrs-net
+    restart: unless-stopped
+
+  # Services Techniques
+  config-service:
+    build: ./config-service
+    container_name: config-service
+    ports:
+      - "8888:8888"
+    networks:
+      - cqrs-net
+    restart: unless-stopped
+    depends_on:
+      - discovery-service
+
+  discovery-service:
+    build: ./discovery-service
+    container_name: discovery-service
+    ports:
+      - "8761:8761"
+    networks:
+      - cqrs-net
+    restart: unless-stopped
+
+  gateway-service:
+    build: ./gateway-service
+    container_name: gateway-service
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka
+    networks:
+      - cqrs-net
+    restart: unless-stopped
+    depends_on:
+      - discovery-service
+      - config-service
+
+  # Microservices Fonctionnels
+  customer-service:
+    build: ./customer-service
+    container_name: customer-service
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-customers:3306/customers_db?createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - AXON_AXONSERVER_SERVERS=axonserver:8124
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka
+    networks:
+      - cqrs-net
+    restart: unless-stopped
+    depends_on:
+      - mysql-customers
+      - axonserver
+      - discovery-service
+
+  inventory-service:
+    build: ./inventory-service
+    container_name: inventory-service
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-inventory:3306/inventory_db?createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - AXON_AXONSERVER_SERVERS=axonserver:8124
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka
+    networks:
+      - cqrs-net
+    restart: unless-stopped
+    depends_on:
+      - mysql-inventory
+      - axonserver
+      - discovery-service
+
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-orders:3306/orders_db?createDatabaseIfNotExist=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - AXON_AXONSERVER_SERVERS=axonserver:8124
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka
+    networks:
+      - cqrs-net
+    restart: unless-stopped
+    depends_on:
+      - mysql-orders
+      - axonserver
+      - kafka
+      - discovery-service
+
+  analytics-service:
+    build: ./analytics-service
+    container_name: analytics-service
+    ports:
+      - "8084:8084"
+    environment:
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka
+    networks:
+      - cqrs-net
+    restart: unless-stopped
+    depends_on:
+      - kafka
+      - discovery-service
+
 volumes:
   axonserver-data:
   axonserver-events:
   axonserver-config:
   kafka-data:
+  mysql-customers-data:
+  mysql-inventory-data:
+  mysql-orders-data:
 
 networks:
   cqrs-net:
